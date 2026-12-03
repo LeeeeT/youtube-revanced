@@ -58,79 +58,114 @@
    Continuing the legacy of Vanced
 </p>
 
-# 👋🧩 ReVanced Patches template
+# 🧩 ReVanced Patches for YouTube
 
-![GitHub Workflow Status (with event)](https://img.shields.io/github/actions/workflow/status/ReVanced/revanced-patches-template/release.yml)
 ![GPLv3 License](https://img.shields.io/badge/License-GPL%20v3-yellow.svg)
 
-Template repository for ReVanced Patches.
+This repository contains [ReVanced Patches](https://github.com/ReVanced/revanced-patches) for YouTube,
+ported to YouTube **21.41.525**. Other YouTube versions and other apps are not supported.
 
 ## ❓ About
 
-This is a template to create a new ReVanced Patches repository.  
-The repository can have multiple patches, and patches from other repositories can be used together.
+Patches are small modifications to Android apps that allow you to change the behavior of or add new features,
+block ads, customize the appearance, and much more.
 
-For an example repository, see [ReVanced Patches](https://github.com/revanced/revanced-patches).
+## 💪 Features
 
-## 🚀 Get started
+Some of the features the patches provide are:
 
-To start using this template, follow these steps:
+* 🚫 **Block ads**: Say goodbye to ads
+* ⭐ **Customize the app**: Personalize the appearance of YouTube with various layouts and themes
+* 🪄 **Add new features**: SponsorBlock, Return YouTube Dislike, background playback, downloads and more
+* ✨ **And much more!**
 
-1. [Create a new repository using this template](https://github.com/new?template_name=revanced-patches-template&template_owner=ReVanced)
-2. Set up the [build.gradle.kts](patches/build.gradle.kts) file (Specifically, the [group of the project](patches/build.gradle.kts#L1),
-and the [About](patches/build.gradle.kts#L5-L11))
-3. Update dependencies in the [libs.versions.toml](gradle/libs.versions.toml) file
-4. [Create a pass-phrased GPG master key and subkey](https://mikeross.xyz/create-gpg-key-pair-with-subkeys/)
-   1. Add the private key as a secret named [GPG_PRIVATE_KEY](.github/workflows/release.yml#L52) to your repository
-   2. Add the passphrase as a secret named [GPG_PASSPHRASE](.github/workflows/release.yml#L53) to your repository
-   3. Add the fingerprint of the GPG subkey as a secret named [GPG_FINGERPRINT](.github/workflows/release.yml#L54) to your repository
-5. Set up the [README.md](README.md) file[^1] (e.g, title, description, license, summary of the patches
-that are included in the repository), the [issue templates](.github/ISSUE_TEMPLATE)[^2]  and the [contribution guidelines](CONTRIBUTING.md)[^3]
+## 🚀 How to get started
 
-🎉 You are now ready to start creating patches!
+You can use [ReVanced CLI](https://github.com/ReVanced/revanced-cli) or [ReVanced Manager](https://github.com/ReVanced/revanced-manager) to use the patches.
 
-[^1]: [Example README.md file](https://github.com/ReVanced/revanced-patches/blob/main/README.md)
-[^2]: [Example issue templates](https://github.com/ReVanced/revanced-patches/tree/main/.github/ISSUE_TEMPLATE)
-[^3]: [Example contribution guidelines](https://github.com/ReVanced/revanced-patches/blob/main/CONTRIBUTING.md)
+### ReVanced Manager
 
-## 🔘 Optional steps
+Add the bundle to ReVanced Manager by URL. Manager tracks this repository's releases and offers updates
+whenever a new release is published.
 
-You can also add the following things to the repository:
+1. Open ReVanced Manager and go to the **Patches** tab.
+2. Tap the ✏️ button in the bottom-right, then the **+** button.
+3. Choose **Enter URL** and paste:
 
-- API documentation, if you want to publish your patches as a library
+   ```
+   https://github.com/LeeeeT/youtube-revanced/releases/latest/download/revanced-asset.json
+   ```
 
-## 🧑‍💻 Usage
+4. Save. The bundle now appears as a patch source in Manager.
+   Patch YouTube **21.41.525** with it.
 
-To develop and release ReVanced Patches using this template, some things need to be considered:
+On non-root devices, keep the default **GmsCore support** patch enabled and install
+[GmsCore](https://github.com/ReVanced/GmsCore).
+On rooted devices, the patched app can instead be mounted over the stock YouTube 21.41.525
+(disable **GmsCore support** and choose the mount/root install).
 
-- Development starts in feature branches. Once a feature branch is ready, it is squashed and merged into the `dev` branch
-- The `dev` branch is merged into the `main` branch once it is ready for release
-- Semantic versioning is used to version ReVanced Patches. ReVanced Patches have a public API for other patches to use
-- Semantic commit messages are used for commits
-- Commits on the `dev` branch and `main` branch are automatically released
-via the [release.yml](.github/workflows/release.yml) workflow, which is also responsible for generating the changelog
-and updating the version of ReVanced Patches. It is triggered by pushing to the `dev` or `main` branch.
-The workflow uses the `publish` task to publish the release of ReVanced Patches
-- The `buildAndroid` task is used to build ReVanced Patches so that it can be used on Android.
-The `publish` task depends on the `buildAndroid` task, so it will be run automatically when publishing a release.
+### ReVanced CLI
+
+Download `patches.rvp` from the [latest release](https://github.com/LeeeeT/youtube-revanced/releases/latest) and run:
+
+```bash
+revanced-cli patch -p patches.rvp -b com.google.android.youtube_21.41.525.apk
+```
 
 ## 📚 Everything else
 
 ### 📙 Contributing
 
-Thank you for considering contributing to ReVanced Patches template.  
-You can find the contribution guidelines [here](CONTRIBUTING.md).
+Thank you for considering contributing. You can find the contribution guidelines [here](CONTRIBUTING.md).
 
 ### 🛠️ Building
 
-To build ReVanced Patches template,
-you can follow the [ReVanced documentation](https://github.com/ReVanced/revanced-documentation).
+To build the patches, you can follow the [ReVanced documentation](https://github.com/ReVanced/revanced-documentation).
 
-## 📜 Licence
+#### Nix development environment
 
-ReVanced Patches template is licensed under the GPLv3 licence.
-Please see the [license file](LICENSE) for more information.
-[tl;dr](https://www.tldrlegal.com/license/gnu-general-public-license-v3-gpl-3) you may copy, distribute
-and modify ReVanced Patches template as long as you track changes/dates in source files.
-Any modifications to ReVanced Patches template must also be made available under the GPL,
+`flake.nix` provides a development shell with JDK 17, the Android SDK (build tools, platform tools, emulator and an
+x86_64 Google APIs system image), ReVanced CLI, apktool, jadx and scrcpy:
+
+```bash
+nix develop
+
+# Build the patches bundle (GitHub Packages credentials are required, see the ReVanced documentation).
+./gradlew :patches:build -x test
+
+# Patch YouTube with the locally built bundle.
+# Defaults to ../com.google.android.youtube_21.41.525.apk and build/youtube-patched.apk.
+rv-patch [input.apk] [output.apk] [extra revanced-cli patch arguments]
+
+# Create (once) and boot the "revanced" emulator. The AVD is stored in .avd/.
+rv-emulator -no-window
+```
+
+The patched app requires [GmsCore](https://github.com/ReVanced/GmsCore) to sign in and play videos, so install it on
+the emulator before the patched APK.
+The emulator image ships with a preinstalled YouTube that captures `youtube.com` links.
+To remove it, boot with `rv-emulator -writable-system`, run `adb root && adb remount`,
+delete the YouTube app directory from `/product/app` and reboot.
+
+### 📦 Releasing
+
+The version in `gradle.properties` matches the supported YouTube version.
+A release is tagged `v<version>` and carries two assets:
+`patches.rvp` (the bundle from `patches/build/libs/patches-<version>.rvp`) and `revanced-asset.json`,
+which ReVanced Manager reads:
+
+```json
+{
+  "download_url": "https://github.com/LeeeeT/youtube-revanced/releases/latest/download/patches.rvp",
+  "created_at": "<UTC timestamp, e.g. 2026-10-14T14:52:43>",
+  "description": "ReVanced Patches for YouTube 21.41.525, version 21.41.525.",
+  "version": "21.41.525"
+}
+```
+
+## 📜 License
+
+These patches are licensed under the GPLv3 license. Please see the [license file](LICENSE) for more information.
+[tl;dr](https://www.tldrlegal.com/license/gnu-general-public-license-v3-gpl-3) you may copy, distribute and modify the patches as long as you track changes/dates in source files.
+Any modifications must also be made available under the GPL,
 along with build & install instructions.
