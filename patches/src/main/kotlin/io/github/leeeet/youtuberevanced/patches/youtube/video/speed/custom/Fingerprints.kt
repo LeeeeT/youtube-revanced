@@ -1,0 +1,80 @@
+package io.github.leeeet.youtuberevanced.patches.youtube.video.speed.custom
+
+import app.revanced.patcher.*
+import app.revanced.patcher.patch.BytecodePatchContext
+import io.github.leeeet.youtuberevanced.patches.shared.misc.mapping.ResourceType
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
+
+internal val BytecodePatchContext.getOldPlaybackSpeedsMethod by gettingFirstMethodDeclaratively(
+    "menu_item_playback_speed",
+) {
+    parameterTypes("[L", "I")
+}
+
+context(_: BytecodePatchContext)
+internal fun ClassDef.getShowOldPlaybackSpeedMenuMethod() = firstMethodDeclaratively {
+    instructions(
+        ResourceType.STRING("varispeed_unavailable_message"),
+    )
+}
+
+internal val BytecodePatchContext.showOldPlaybackSpeedMenuExtensionMethod by gettingFirstMethodDeclaratively {
+    name("showOldPlaybackSpeedMenu")
+}
+
+internal val BytecodePatchContext.speedArrayGeneratorMethodMatch by composingFirstMethod {
+    accessFlags(AccessFlags.PUBLIC, AccessFlags.STATIC)
+    returnType("[L")
+    parameterTypes("L")
+    instructions(
+        method { name == "size" && returnType == "I" },
+        allOf(Opcode.NEW_INSTANCE(), type("Ljava/text/DecimalFormat;")),
+        "0.0#"(),
+        7L(),
+        Opcode.NEW_ARRAY(),
+        field { type == "[F" },
+    )
+}
+
+/**
+ * 20.34+
+ */
+internal val BytecodePatchContext.speedLimiterMethod by gettingFirstMethodDeclaratively {
+    accessFlags(AccessFlags.PUBLIC, AccessFlags.FINAL)
+    returnType("V")
+    parameterTypes("F", "L")
+    instructions(
+        "setPlaybackRate"(),
+        0.25f.toRawBits().toLong()(),
+        4.0f.toRawBits().toLong()(),
+    )
+}
+
+internal fun BytecodePatchContext.getTapAndHoldSpeedMethodMatch() = firstMethodComposite {
+    name("run")
+    accessFlags(AccessFlags.PUBLIC, AccessFlags.FINAL)
+    returnType("V")
+    parameterTypes()
+    instructions(
+        allOf(
+            Opcode.IGET_OBJECT(),
+            field { type == "Landroid/os/Handler;" }
+        ),
+        allOf(
+            Opcode.INVOKE_VIRTUAL(),
+            method { toString() == "Landroid/os/Handler;->removeCallbacks(Ljava/lang/Runnable;)V" }
+        ),
+        allOf(
+            Opcode.INVOKE_VIRTUAL(),
+            method { returnType == "Z" && parameterTypes.isEmpty() }
+        ),
+        Opcode.IF_EQZ(),
+        allOf(Opcode.IGET_BOOLEAN(), field { type == "Z" }),
+        Opcode.IF_NEZ(),
+        2.0f.toRawBits().toLong()()
+    )
+}
+
+internal const val SERVER_SIDE_MAX_SPEED_FEATURE_FLAG = 45719140L

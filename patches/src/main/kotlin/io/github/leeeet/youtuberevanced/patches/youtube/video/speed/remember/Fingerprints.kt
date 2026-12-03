@@ -1,0 +1,10 @@
+package io.github.leeeet.youtuberevanced.patches.youtube.video.speed.remember
+
+import app.revanced.patcher.*
+import app.revanced.patcher.patch.BytecodePatchContext
+
+internal val BytecodePatchContext.initializePlaybackSpeedValuesMethod by gettingFirstMethodDeclaratively(
+    "menu_item_playback_speed",
+) {
+    parameterTypes("[L", "I")
+}

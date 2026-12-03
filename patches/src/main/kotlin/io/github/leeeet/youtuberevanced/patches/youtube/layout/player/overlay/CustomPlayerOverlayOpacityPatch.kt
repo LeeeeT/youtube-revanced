@@ -1,0 +1,56 @@
+package io.github.leeeet.youtuberevanced.patches.youtube.layout.player.overlay
+
+import app.revanced.patcher.extensions.addInstruction
+import app.revanced.patcher.extensions.getInstruction
+import app.revanced.patcher.patch.bytecodePatch
+import io.github.leeeet.youtuberevanced.patches.all.misc.resources.addResources
+import io.github.leeeet.youtuberevanced.patches.all.misc.resources.addResourcesPatch
+import io.github.leeeet.youtuberevanced.patches.shared.misc.mapping.resourceMappingPatch
+import io.github.leeeet.youtuberevanced.patches.shared.misc.settings.preference.InputType
+import io.github.leeeet.youtuberevanced.patches.shared.misc.settings.preference.TextPreference
+import io.github.leeeet.youtuberevanced.patches.youtube.misc.settings.PreferenceScreen
+import io.github.leeeet.youtuberevanced.patches.youtube.misc.settings.settingsPatch
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+
+private const val EXTENSION_CLASS_DESCRIPTOR =
+    "Lapp/revanced/extension/youtube/patches/CustomPlayerOverlayOpacityPatch;"
+
+@Suppress("unused")
+val customPlayerOverlayOpacityPatch = bytecodePatch(
+    name = "Custom player overlay opacity",
+    description = "Adds an option to change the opacity of the video player background when player controls are visible.",
+) {
+    dependsOn(
+        settingsPatch,
+        resourceMappingPatch,
+        addResourcesPatch,
+    )
+
+    compatibleWith(
+        "com.google.android.youtube"(
+            "21.47.483-SECONDARY",
+        ),
+    )
+
+    apply {
+        addResources("youtube", "layout.player.overlay.customPlayerOverlayOpacityResourcePatch")
+
+        PreferenceScreen.PLAYER.addPreferences(
+            TextPreference("revanced_player_overlay_opacity", inputType = InputType.NUMBER),
+        )
+
+        createPlayerOverviewMethodMatch.let {
+            it.method.apply {
+                val viewRegisterIndex = it[-1]
+                val viewRegister =
+                    getInstruction<OneRegisterInstruction>(viewRegisterIndex).registerA
+
+                addInstruction(
+                    viewRegisterIndex + 1,
+                    "invoke-static { v$viewRegister }, " +
+                            "$EXTENSION_CLASS_DESCRIPTOR->changeOpacity(Landroid/widget/ImageView;)V",
+                )
+            }
+        }
+    }
+}

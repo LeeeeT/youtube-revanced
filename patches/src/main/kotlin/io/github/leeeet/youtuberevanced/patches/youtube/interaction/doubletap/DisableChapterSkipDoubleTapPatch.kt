@@ -1,0 +1,75 @@
+package io.github.leeeet.youtuberevanced.patches.youtube.interaction.doubletap
+
+import app.revanced.patcher.*
+import app.revanced.patcher.extensions.addInstructions
+import app.revanced.patcher.patch.bytecodePatch
+import io.github.leeeet.youtuberevanced.patches.all.misc.resources.addResources
+import io.github.leeeet.youtuberevanced.patches.all.misc.resources.addResourcesPatch
+import io.github.leeeet.youtuberevanced.patches.shared.misc.settings.preference.SwitchPreference
+import io.github.leeeet.youtuberevanced.patches.youtube.misc.extension.sharedExtensionPatch
+import io.github.leeeet.youtuberevanced.patches.youtube.misc.settings.PreferenceScreen
+import io.github.leeeet.youtuberevanced.patches.youtube.misc.settings.settingsPatch
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import java.util.logging.Logger
+
+private const val EXTENSION_CLASS_DESCRIPTOR =
+    "Lapp/revanced/extension/youtube/patches/DisableDoubleTapActionsPatch;"
+
+@Suppress("unused")
+val disableDoubleTapActionsPatch = bytecodePatch(
+    name = "Disable double tap actions",
+    description = "Adds an option to disable player double tap gestures.",
+) {
+    dependsOn(
+        sharedExtensionPatch,
+        settingsPatch,
+        addResourcesPatch,
+    )
+
+    compatibleWith(
+        "com.google.android.youtube"(
+            "21.47.483-SECONDARY",
+        ),
+    )
+
+    apply {
+
+        addResources("youtube", "interaction.doubletap.disableDoubleTapActionsPatch")
+
+        PreferenceScreen.PLAYER.addPreferences(
+            SwitchPreference("revanced_disable_chapter_skip_double_tap"),
+        )
+
+        val doubleTapInfoGetSeekSourceMethod = firstMethodDeclaratively {
+            accessFlags(AccessFlags.PUBLIC, AccessFlags.FINAL)
+            parameterTypes("Z")
+            returnType(seekTypeEnumMethod.immutableClassDef.type)
+            instructions(
+                Opcode.IF_EQZ(),
+                after(Opcode.SGET_OBJECT()),
+                Opcode.SGET_OBJECT(),
+                Opcode.RETURN_OBJECT(),
+            )
+            custom { immutableClassDef.fields.count() == 4 }
+        }
+
+        // Force isChapterSeek flag to false.
+        doubleTapInfoGetSeekSourceMethod.addInstructions(
+            0,
+            """
+                invoke-static { p1 }, $EXTENSION_CLASS_DESCRIPTOR->disableDoubleTapChapters(Z)Z
+                move-result p1
+            """,
+        )
+
+        doubleTapInfoGetSeekSourceMethod.immutableClassDef.getDoubleTapInfoCtorMethod()
+            .addInstructions(
+                0,
+                """
+                invoke-static { p3 }, $EXTENSION_CLASS_DESCRIPTOR->disableDoubleTapChapters(Z)Z
+                move-result p3
+            """,
+            )
+    }
+}

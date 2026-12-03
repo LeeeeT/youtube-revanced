@@ -97,7 +97,14 @@ whenever a new release is published.
    ```
 
 4. Save. The bundle now appears as a patch source in Manager.
-   Patch YouTube **21.47.483** with it.
+5. To patch, go to the **Apps** tab, choose **Select from storage** and pick a YouTube **21.47.483** APK
+   (its version name is `21.47.483-SECONDARY`). Manager then selects this bundle's 59 YouTube patches.
+
+> [!NOTE]
+> Manager always keeps the official ReVanced Patches bundle, and it suggests the YouTube version
+> most patches across all bundles support. The official bundle has slightly more YouTube patches,
+> so Manager suggests its version (e.g. 20.40.45), not 21.47.483. Ignore that suggestion and select
+> the 21.47.483 APK from storage as described above.
 
 On non-root devices, keep the default **GmsCore support** patch enabled and install
 [GmsCore](https://github.com/ReVanced/GmsCore).
