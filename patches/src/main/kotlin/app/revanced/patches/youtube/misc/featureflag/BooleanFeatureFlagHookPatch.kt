@@ -6,6 +6,7 @@ import app.revanced.patcher.classDef
 import app.revanced.patcher.extensions.ExternalLabel
 import app.revanced.patcher.extensions.addInstructions
 import app.revanced.patcher.extensions.addInstructionsWithLabels
+import app.revanced.patcher.immutableClassDef
 import app.revanced.patcher.extensions.getInstruction
 import app.revanced.patcher.patch.BytecodePatchContext
 import app.revanced.patcher.patch.bytecodePatch
@@ -14,9 +15,15 @@ import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
 /**
- * Methods that dispatch the overrides. The flag value is held in register v2.
+ * A method that dispatches the overrides. The flag value is held in register v2.
+ *
+ * @param flagRegister The number of the first register of the wide flag parameter, such as 1 for `p1`.
  */
-private val dispatchMethods = mutableListOf<MutableMethod>()
+private class DispatchMethod(val method: MutableMethod, val flagRegister: Int) {
+    val flagRegisters get() = "p$flagRegister, p${flagRegister + 1}"
+}
+
+private val dispatchMethods = mutableListOf<DispatchMethod>()
 
 /**
  * Overrides the value of a boolean feature flag.
@@ -47,23 +54,25 @@ fun overrideBooleanFeatureFlag(flag: Long, value: Boolean) =
  * to a static `(ZJ)Z` extension method that receives the value and the flag
  * and returns the value to use.
  */
-fun hookBooleanFeatureFlags(extensionMethodDescriptor: String) = dispatchMethods.forEach { method ->
+fun hookBooleanFeatureFlags(extensionMethodDescriptor: String) = dispatchMethods.forEach { dispatch ->
+    val method = dispatch.method
     // Insert after the nop that marks the end of the overrides.
     method.addInstructions(
         method.implementation!!.instructions.size - 1,
         """
-            invoke-static { v2, p1, p2 }, $extensionMethodDescriptor
+            invoke-static { v2, ${dispatch.flagRegisters} }, $extensionMethodDescriptor
             move-result v2
         """,
     )
 }
 
-private fun addOverride(flag: Long, overrideSmali: String) = dispatchMethods.forEach { method ->
+private fun addOverride(flag: Long, overrideSmali: String) = dispatchMethods.forEach { dispatch ->
+    val method = dispatch.method
     method.addInstructionsWithLabels(
         2,
         """
             const-wide v0, $flag
-            cmp-long v0, p1, v0
+            cmp-long v0, p${dispatch.flagRegister}, v0
             if-nez v0, :next
             $overrideSmali
         """,
@@ -79,8 +88,11 @@ context(_: BytecodePatchContext)
 private fun addDispatchMethod(originalMethod: MutableMethod) {
     val helperMethod = originalMethod.cloneMutable(name = "patch_" + originalMethod.name)
 
-    // p0 this, p1-p2 flag and optionally p3 the default value.
+    // p0 this, then the parameters, such as the index, the wide flag and the default value.
     val parameterRegisters = 1 + originalMethod.parameterTypes.sumOf { type -> if (type == "J") 2 else 1 }
+    val flagRegister = 1 + originalMethod.parameterTypes
+        .takeWhile { type -> type != "J" }
+        .sumOf { type -> if (type == "D") 2 else 1 }
 
     val dispatchMethod = ImmutableMethod(
         originalMethod.definingClass,
@@ -111,13 +123,21 @@ private fun addDispatchMethod(originalMethod: MutableMethod) {
         add(dispatchMethod)
     }
 
-    dispatchMethods += dispatchMethod
+    dispatchMethods += DispatchMethod(dispatchMethod, flagRegister)
 }
 
 val booleanFeatureFlagHookPatch = bytecodePatch(
     description = "Hooks the boolean feature flag accessors.",
 ) {
     apply {
+        val flagClass = indexedBooleanFeatureFlagMethod.immutableClassDef
+
+        // The non-indexed accessors must be looked up before the indexed one is replaced.
+        val booleanFeatureFlagMethod = flagClass.getBooleanFeatureFlagMethod()
+        val indexedNoDefaultMethod = flagClass.getIndexedBooleanFeatureFlagNoDefaultMethod()
+
+        addDispatchMethod(indexedBooleanFeatureFlagMethod)
+        addDispatchMethod(indexedNoDefaultMethod)
         addDispatchMethod(booleanFeatureFlagMethod)
         addDispatchMethod(booleanFeatureFlagNoDefaultMethod)
     }

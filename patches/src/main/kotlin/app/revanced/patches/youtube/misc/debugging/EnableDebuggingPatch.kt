@@ -6,7 +6,7 @@ import app.revanced.patcher.firstClassDef
 import app.revanced.patches.shared.misc.debugging.enableDebuggingPatch
 import app.revanced.patches.youtube.misc.extension.sharedExtensionPatch
 import app.revanced.patches.youtube.misc.featureflag.booleanFeatureFlagHookPatch
-import app.revanced.patches.youtube.misc.featureflag.booleanFeatureFlagMethod
+import app.revanced.patches.youtube.misc.featureflag.indexedBooleanFeatureFlagMethod
 import app.revanced.patches.youtube.misc.featureflag.hookBooleanFeatureFlags
 import app.revanced.patches.youtube.misc.settings.PreferenceScreen
 import app.revanced.patches.youtube.misc.settings.settingsPatch
@@ -28,7 +28,7 @@ val enableDebuggingPatch = enableDebuggingPatch(
 
         compatibleWith(
             "com.google.android.youtube"(
-                "21.41.525-SECONDARY",
+                "21.47.483-SECONDARY",
             ),
         )
     },
@@ -39,14 +39,14 @@ val enableDebuggingPatch = enableDebuggingPatch(
         hookBooleanFeatureFlags("$EXTENSION_CLASS_DESCRIPTOR->isBooleanFeatureFlagEnabled(ZJ)Z")
 
         // The other accessors are in the same class as the boolean accessor.
-        val flagsClass = firstClassDef(booleanFeatureFlagMethod.definingClass)
+        val flagsClass = firstClassDef(indexedBooleanFeatureFlagMethod.definingClass)
 
-        // Accessor parameters are the flag and the default value.
+        // Accessor parameters are the index of the flag, the flag and the default value.
         // The original accessor code is moved to a helper method,
         // and the accessor is replaced with a method that passes the value to the extension.
         fun hookAccessor(valueType: String, wrapperRegisters: Int, wrapperSmali: (String) -> String) {
             val accessor = flagsClass.methods.single { method ->
-                method.returnType == valueType && method.parameterTypes.map { it.toString() } == listOf("J", valueType)
+                method.returnType == valueType && method.parameterTypes.map { it.toString() } == listOf("I", "J", valueType)
             }
             val helperMethod = accessor.cloneMutable(name = "patch_" + accessor.name)
 
@@ -70,17 +70,18 @@ val enableDebuggingPatch = enableDebuggingPatch(
             }
         }
 
-        // v0-v1 value, v2-v3 flag, v4-v5 default value, p0 this, p1-p2 flag, p3-p4 default value.
+        // v0-v1 value, v2-v3 flag, v4-v5 default value,
+        // p0 this, p1 index, p2-p3 flag, p4-p5 default value.
         listOf(
             "J" to "isLongFeatureFlagEnabled(JJJ)J",
             "D" to "isDoubleFeatureFlagEnabled(DJD)D",
         ).forEach { (type, extensionMethod) ->
-            hookAccessor(type, 11) { helperMethod ->
+            hookAccessor(type, 12) { helperMethod ->
                 """
-                    invoke-virtual/range { p0 .. p4 }, $helperMethod
+                    invoke-virtual/range { p0 .. p5 }, $helperMethod
                     move-result-wide v0
-                    move-wide v2, p1
-                    move-wide v4, p3
+                    move-wide v2, p2
+                    move-wide v4, p4
                     invoke-static/range { v0 .. v5 }, $EXTENSION_CLASS_DESCRIPTOR->$extensionMethod
                     move-result-wide v0
                     return-wide v0
@@ -88,12 +89,12 @@ val enableDebuggingPatch = enableDebuggingPatch(
             }
         }
 
-        // v0 value, p0 this, p1-p2 flag, p3 default value.
-        hookAccessor("Ljava/lang/String;", 5) { helperMethod ->
+        // v0 value, p0 this, p1 index, p2-p3 flag, p4 default value.
+        hookAccessor("Ljava/lang/String;", 6) { helperMethod ->
             """
-                invoke-virtual { p0, p1, p2, p3 }, $helperMethod
+                invoke-virtual { p0, p1, p2, p3, p4 }, $helperMethod
                 move-result-object v0
-                invoke-static { v0, p1, p2, p3 }, $EXTENSION_CLASS_DESCRIPTOR->isStringFeatureFlagEnabled(Ljava/lang/String;JLjava/lang/String;)Ljava/lang/String;
+                invoke-static { v0, p2, p3, p4 }, $EXTENSION_CLASS_DESCRIPTOR->isStringFeatureFlagEnabled(Ljava/lang/String;JLjava/lang/String;)Ljava/lang/String;
                 move-result-object v0
                 return-object v0
             """

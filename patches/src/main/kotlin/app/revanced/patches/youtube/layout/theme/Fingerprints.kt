@@ -7,17 +7,17 @@ import com.android.tools.smali.dexlib2.Opcode
 
 internal const val GRADIENT_LOADING_SCREEN_FEATURE_FLAG = 45412406L
 
+/**
+ * Shows the splash screen animation.
+ */
 internal val BytecodePatchContext.splashScreenStyleMethodMatch by composingFirstMethod {
-    definingClass(YOUTUBE_MAIN_ACTIVITY_CLASS_TYPE)
-    name("onCreate")
     returnType("V")
-    parameterTypes("Landroid/os/Bundle;")
+    parameterTypes()
     instructions(1074339245L())
 }
 
-
 /**
- * Matches to the same method as [splashScreenStyleMethodMatch].
+ * Matches the splash screen state check of the main activity.
  */
 internal val BytecodePatchContext.showSplashScreen1MethodMatch by composingFirstMethod {
     name("onCreate")
@@ -38,23 +38,5 @@ internal val BytecodePatchContext.showSplashScreen1MethodMatch by composingFirst
                     parameterTypes.map { it.toString() } == listOf("Landroid/content/Intent;", "Z", "I")
             },
         ),
-    )
-}
-
-/**
- * Matches to the same method as [splashScreenStyleMethodMatch].
- */
-internal val BytecodePatchContext.showSplashScreen2MethodMatch by composingFirstMethod {
-    name("onCreate")
-    definingClass(YOUTUBE_MAIN_ACTIVITY_CLASS_TYPE)
-    returnType("V")
-    parameterTypes("Landroid/os/Bundle;")
-    instructions(
-        allOf(
-            Opcode.INVOKE_VIRTUAL(),
-            method { returnType == "V" && parameterTypes.size == 1 && parameterTypes[0].startsWith("[L") }
-        ),
-        Opcode.IF_NE(),
-        method { toString() == "Landroid/graphics/drawable/AnimatedVectorDrawable;->start()V" }
     )
 }

@@ -40,11 +40,9 @@ internal val BytecodePatchContext.getPremiumViewMethodMatch by composingFirstMet
     accessFlags(AccessFlags.PROTECTED, AccessFlags.FINAL)
     returnType("V")
     parameterTypes("I", "I")
-    opcodes(
-        Opcode.ADD_INT_2ADDR,
-        Opcode.ADD_INT_2ADDR,
-        Opcode.INVOKE_VIRTUAL,
-        Opcode.RETURN_VOID
+    instructions(
+        allOf(Opcode.INVOKE_VIRTUAL(), method { name == "setMeasuredDimension" }),
+        after(Opcode.RETURN_VOID()),
     )
 }
 

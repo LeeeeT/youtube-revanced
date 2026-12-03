@@ -63,7 +63,7 @@
 ![GPLv3 License](https://img.shields.io/badge/License-GPL%20v3-yellow.svg)
 
 This repository contains [ReVanced Patches](https://github.com/ReVanced/revanced-patches) for YouTube,
-ported to YouTube **21.41.525**. Other YouTube versions and other apps are not supported.
+ported to YouTube **21.47.483**. Other YouTube versions and other apps are not supported.
 
 ## ❓ About
 
@@ -97,11 +97,11 @@ whenever a new release is published.
    ```
 
 4. Save. The bundle now appears as a patch source in Manager.
-   Patch YouTube **21.41.525** with it.
+   Patch YouTube **21.47.483** with it.
 
 On non-root devices, keep the default **GmsCore support** patch enabled and install
 [GmsCore](https://github.com/ReVanced/GmsCore).
-On rooted devices, the patched app can instead be mounted over the stock YouTube 21.41.525
+On rooted devices, the patched app can instead be mounted over the stock YouTube 21.47.483
 (disable **GmsCore support** and choose the mount/root install).
 
 ### ReVanced CLI
@@ -109,7 +109,7 @@ On rooted devices, the patched app can instead be mounted over the stock YouTube
 Download `patches.rvp` from the [latest release](https://github.com/LeeeeT/youtube-revanced/releases/latest) and run:
 
 ```bash
-revanced-cli patch -p patches.rvp -b com.google.android.youtube_21.41.525.apk
+revanced-cli patch -p patches.rvp -b com.google.android.youtube_21.47.483.apk
 ```
 
 ## 📚 Everything else
@@ -134,7 +134,7 @@ nix develop
 ./gradlew :patches:build -x test
 
 # Patch YouTube with the locally built bundle.
-# Defaults to ../com.google.android.youtube_21.41.525.apk and build/youtube-patched.apk.
+# Defaults to ../com.google.android.youtube_21.47.483.apk and build/youtube-patched.apk.
 rv-patch [input.apk] [output.apk] [extra revanced-cli patch arguments]
 
 # Create (once) and boot the "revanced" emulator. The AVD is stored in .avd/.
@@ -158,8 +158,8 @@ which ReVanced Manager reads:
 {
   "download_url": "https://github.com/LeeeeT/youtube-revanced/releases/latest/download/patches.rvp",
   "created_at": "<UTC timestamp, e.g. 2026-10-14T14:52:43>",
-  "description": "ReVanced Patches for YouTube 21.41.525, version 21.41.525.",
-  "version": "21.41.525"
+  "description": "ReVanced Patches for YouTube 21.47.483, version 21.47.483.",
+  "version": "21.47.483"
 }
 ```
 

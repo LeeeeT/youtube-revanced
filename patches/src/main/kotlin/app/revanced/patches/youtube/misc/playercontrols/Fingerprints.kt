@@ -71,7 +71,7 @@ internal val BytecodePatchContext.playerBottomControlsInflateMethodMatch by comp
     returnType("Ljava/lang/Object;")
     parameterTypes()
     instructions(
-        ResourceType.ID("bottom_ui_container_stub"),
+        ResourceType.ID("video_exploder_bottom_ui_container_stub"),
         method { name == "inflate" && definingClass == "Landroid/view/ViewStub;" },
         after(Opcode.MOVE_RESULT_OBJECT()),
     )
@@ -82,9 +82,10 @@ internal val BytecodePatchContext.overlayViewInflateMethodMatch by composingFirs
     returnType("V")
     parameterTypes("Landroid/view/View;")
     instructions(
+        // The method is shared by multiple lambdas, and the heat seeker is handled first.
+        ResourceType.ID("heatseeker_viewstub"),
         ResourceType.ID("fullscreen_button"),
         afterAtMost(3, Opcode.CHECK_CAST()),
-        ResourceType.ID("heatseeker_viewstub"),
     )
 }
 
@@ -97,8 +98,6 @@ internal fun ClassDef.getControlsOverlayVisibilityMethod() = firstMethodDeclarat
     returnType("V")
     parameterTypes("Z", "Z")
 }
-
-internal const val PLAYER_BOTTOM_CONTROLS_EXPLODER_FEATURE_FLAG = 45643739L
 
 internal const val PLAYER_CONTROLS_LARGE_OVERLAY_BUTTONS_FEATURE_FLAG = 45709810L
 

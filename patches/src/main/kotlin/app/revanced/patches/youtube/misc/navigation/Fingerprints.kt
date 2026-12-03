@@ -81,16 +81,6 @@ internal val BytecodePatchContext.navigationEnumMethod by gettingFirstImmutableM
     accessFlags(AccessFlags.STATIC, AccessFlags.CONSTRUCTOR)
 }
 
-internal val BytecodePatchContext.pivotBarButtonsCreateDrawableViewMethod by gettingFirstImmutableMethodDeclaratively {
-    definingClass("Lcom/google/android/libraries/youtube/rendering/ui/pivotbar/PivotBar;")
-    accessFlags(AccessFlags.PUBLIC, AccessFlags.FINAL)
-    returnType("Landroid/view/View;")
-    custom {
-        // Only one view creation method has a Drawable parameter.
-        parameterTypes.firstOrNull() == "Landroid/graphics/drawable/Drawable;"
-    }
-}
-
 internal val BytecodePatchContext.pivotBarButtonsCreateResourceStyledViewMethod by gettingFirstImmutableMethodDeclaratively {
     definingClass("Lcom/google/android/libraries/youtube/rendering/ui/pivotbar/PivotBar;")
     accessFlags(AccessFlags.PUBLIC, AccessFlags.FINAL)

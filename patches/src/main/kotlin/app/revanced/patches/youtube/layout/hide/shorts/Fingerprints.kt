@@ -57,11 +57,7 @@ internal fun ClassDef.getRenderBottomNavigationBarMethodMatch() = firstMethodDec
         after(Opcode.IGET_OBJECT()),
         after(Opcode.IF_EQZ()),
         after(Opcode.INVOKE_INTERFACE()),
-        Opcode.MONITOR_EXIT(),
-        Opcode.RETURN_VOID(),
-        Opcode.MOVE_EXCEPTION(),
-        Opcode.MONITOR_EXIT(),
-        Opcode.THROW()
+        after(Opcode.MONITOR_EXIT()),
     )
 }
 

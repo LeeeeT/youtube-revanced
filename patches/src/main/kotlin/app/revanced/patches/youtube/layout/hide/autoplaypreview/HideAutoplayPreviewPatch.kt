@@ -12,10 +12,11 @@ import app.revanced.patches.youtube.misc.extension.sharedExtensionPatch
 import app.revanced.patches.youtube.misc.settings.PreferenceScreen
 import app.revanced.patches.youtube.misc.settings.settingsPatch
 import app.revanced.patches.youtube.shared.getLayoutConstructorMethodMatch
+import app.revanced.util.findFreeRegister
 import app.revanced.util.indexOfFirstInstructionOrThrow
 import app.revanced.util.indexOfFirstResourceIdOrThrow
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import kotlin.collections.first
 
 private const val EXTENSION_CLASS_DESCRIPTOR =
@@ -34,7 +35,7 @@ val hideAutoplayPreviewPatch = bytecodePatch(
 
     compatibleWith(
         "com.google.android.youtube"(
-            "21.41.525-SECONDARY",
+            "21.47.483-SECONDARY",
         )
     )
 
@@ -47,22 +48,30 @@ val hideAutoplayPreviewPatch = bytecodePatch(
 
         getLayoutConstructorMethodMatch().method.apply {
             val constIndex = indexOfFirstResourceIdOrThrow("autonav_preview_stub")
-            val constRegister = getInstruction<OneRegisterInstruction>(constIndex).registerA
-            val gotoIndex = indexOfFirstInstructionOrThrow(constIndex) {
+            val inflateIndex = indexOfFirstInstructionOrThrow(constIndex) {
                 val parameterTypes = methodReference?.parameterTypes
                 opcode == Opcode.INVOKE_VIRTUAL &&
                         parameterTypes?.size == 2 &&
                         parameterTypes.first() == "Landroid/view/ViewStub;"
-            } + 1
+            }
+            val inflateInstruction = getInstruction<FiveRegisterInstruction>(inflateIndex)
+            val freeRegister = findFreeRegister(
+                inflateIndex,
+                inflateInstruction.registerC,
+                inflateInstruction.registerD,
+                inflateInstruction.registerE,
+            )
 
+            // Skip only the call that inflates the stub, since the
+            // instructions before it can set registers that are used later.
             addInstructionsWithLabels(
-                constIndex,
+                inflateIndex,
                 """
                     invoke-static {}, $EXTENSION_CLASS_DESCRIPTOR->hideAutoplayPreview()Z
-                    move-result v$constRegister
-                    if-nez v$constRegister, :hidden
+                    move-result v$freeRegister
+                    if-nez v$freeRegister, :hidden
                 """,
-                ExternalLabel("hidden", getInstruction(gotoIndex)),
+                ExternalLabel("hidden", getInstruction(inflateIndex + 1)),
             )
         }
     }

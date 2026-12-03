@@ -2,8 +2,8 @@ group = "app.revanced"
 
 patches {
     about {
-        name = "ReVanced Patches for YouTube 21.41.525"
-        description = "ReVanced Patches ported to YouTube 21.41.525"
+        name = "ReVanced Patches for YouTube 21.47.483"
+        description = "ReVanced Patches ported to YouTube 21.47.483"
         source = "git@github.com:LeeeeT/youtube-revanced.git"
         author = "LeeeeT"
         contact = "me@leeeet.dev"

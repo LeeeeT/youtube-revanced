@@ -52,24 +52,21 @@ internal val BytecodePatchContext.disableFastForwardGestureMethodMatch by compos
 
 internal val BytecodePatchContext.onTouchEventHandlerMethodMatch by composingFirstMethod {
     name("onTouchEvent")
-    accessFlags(AccessFlags.PUBLIC, AccessFlags.PUBLIC)
+    accessFlags(AccessFlags.PUBLIC)
     returnType("Z")
-    parameterTypes("L")
-    opcodes(
-        Opcode.INVOKE_VIRTUAL, // nMethodReference
-        Opcode.RETURN,
-        Opcode.IGET_OBJECT,
-        Opcode.IGET_BOOLEAN,
-        Opcode.IF_EQZ,
-        Opcode.INVOKE_VIRTUAL,
-        Opcode.RETURN,
-        Opcode.INT_TO_FLOAT,
-        Opcode.INT_TO_FLOAT,
-        Opcode.INVOKE_VIRTUAL,
-        Opcode.MOVE_RESULT,
-        Opcode.IF_EQZ,
-        Opcode.INVOKE_VIRTUAL,
-        Opcode.INVOKE_VIRTUAL, // oMethodReference
+    parameterTypes("Landroid/view/MotionEvent;")
+    instructions(
+        // Scrub to the position (ACTION_MOVE).
+        allOf(Opcode.INVOKE_VIRTUAL(), method { returnType == "V" && parameterTypes.map { it.toString() } == listOf("I") }),
+        // ACTION_DOWN.
+        Opcode.INT_TO_FLOAT(),
+        after(Opcode.INT_TO_FLOAT()),
+        after(allOf(Opcode.INVOKE_VIRTUAL(), method { returnType == "Z" })),
+        after(Opcode.MOVE_RESULT()),
+        after(Opcode.IF_EQZ()),
+        after(Opcode.INVOKE_VIRTUAL()),
+        // Start scrubbing at the position.
+        after(allOf(Opcode.INVOKE_VIRTUAL(), method { returnType == "V" && parameterTypes.map { it.toString() } == listOf("I") })),
     )
 }
 

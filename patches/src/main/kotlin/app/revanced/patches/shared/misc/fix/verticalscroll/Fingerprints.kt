@@ -10,10 +10,8 @@ internal val BytecodePatchContext.canScrollVerticallyMethodMatch by composingFir
     accessFlags(AccessFlags.PUBLIC, AccessFlags.FINAL)
     returnType("Z")
     parameterTypes()
-    opcodes(
-        Opcode.MOVE_RESULT,
-        Opcode.RETURN,
-        Opcode.INVOKE_VIRTUAL,
-        Opcode.MOVE_RESULT,
+    instructions(
+        method { toString() == "Landroid/view/View;->canScrollVertically(I)Z" },
+        after(Opcode.MOVE_RESULT()),
     )
 }

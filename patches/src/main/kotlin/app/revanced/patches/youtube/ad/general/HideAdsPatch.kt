@@ -87,7 +87,7 @@ val hideAdsPatch = bytecodePatch(
 
     compatibleWith(
         "com.google.android.youtube"(
-            "21.41.525-SECONDARY",
+            "21.47.483-SECONDARY",
         ),
     )
 
@@ -122,15 +122,20 @@ val hideAdsPatch = bytecodePatch(
         // Hide get premium
 
         getPremiumViewMethodMatch.method.apply {
-            val startIndex = getPremiumViewMethodMatch[0]
-            val measuredWidthRegister = getInstruction<TwoRegisterInstruction>(startIndex).registerA
-            val measuredHeightInstruction = getInstruction<TwoRegisterInstruction>(startIndex + 1)
-
-            val measuredHeightRegister = measuredHeightInstruction.registerA
-            val tempRegister = measuredHeightInstruction.registerB
+            // The layout width and height are passed to setMeasuredDimension().
+            val setMeasuredDimensionIndex = getPremiumViewMethodMatch[0]
+            val instruction = getInstruction<FiveRegisterInstruction>(setMeasuredDimensionIndex)
+            val measuredWidthRegister = instruction.registerD
+            val measuredHeightRegister = instruction.registerE
+            val tempRegister = findFreeRegister(
+                setMeasuredDimensionIndex,
+                instruction.registerC,
+                measuredWidthRegister,
+                measuredHeightRegister,
+            )
 
             addInstructionsWithLabels(
-                startIndex + 2,
+                setMeasuredDimensionIndex,
                 """
                     # Override the internal measurement of the layout with zero values.
                     invoke-static {}, ${EXTENSION_CLASS_DESCRIPTOR}->hideGetPremiumView()Z
@@ -140,7 +145,6 @@ val hideAdsPatch = bytecodePatch(
                     const/4 v$measuredHeightRegister, 0x0
                     :allow
                     nop
-                    # Layout width/height is then passed to a protected class method.
                 """,
             )
         }

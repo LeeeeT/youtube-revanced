@@ -81,10 +81,6 @@ internal val ClassDef.hideSubscribedChannelsBarLandscapeMethodMatch by ClassDefC
 internal val BytecodePatchContext.parseElementFromBufferMethodMatch by composingFirstMethod {
     parameterTypes("L", "L", "[B", "L", "L")
     instructions(
-        Opcode.IGET_OBJECT(),
-        // IGET_BOOLEAN // 20.07+
-        afterAtMost(1, Opcode.INVOKE_INTERFACE()),
-        after(Opcode.MOVE_RESULT_OBJECT()),
         "Failed to parse Element"(String::startsWith),
     )
 }
@@ -188,11 +184,9 @@ internal val BytecodePatchContext.hideViewCountMethodMatch by composingFirstMeth
 ) {
     accessFlags(AccessFlags.PUBLIC, AccessFlags.STATIC)
     returnType("Ljava/lang/CharSequence;")
-    opcodes(
-        Opcode.RETURN_OBJECT,
-        Opcode.CONST_STRING,
-        Opcode.RETURN_OBJECT,
-    )
+    // The first parameter is the conversion context.
+    // Other methods with the same string start with the context.
+    custom { parameterTypes.size > 2 && parameterTypes[1] == "Landroid/content/Context;" }
 }
 
 internal val BytecodePatchContext.searchBoxTypingStringMethodMatch by composingFirstMethod {
@@ -237,9 +231,7 @@ internal val ClassDef.searchSuggestionEndpointMethodMatch by ClassDefComposing.c
 }
 
 internal val BytecodePatchContext.latestVideosContentPillMethodMatch by composingFirstMethod {
-    accessFlags(AccessFlags.PUBLIC, AccessFlags.FINAL)
     returnType("V")
-    parameterTypes("L", "Z")
     instructions(
         ResourceType.LAYOUT("content_pill"),
         method {
@@ -283,12 +275,12 @@ internal val BytecodePatchContext.contextualMenuItemBuilderMethodMatch by compos
     returnType("V")
     parameterTypes("L", "L")
     instructions(
+        ResourceType.DIMEN("poster_art_width_default"),
         allOf(Opcode.CHECK_CAST(), type("Landroid/widget/TextView;")),
         afterAtMost(
             5,
             method { toString() == "Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V" }
         ),
-        ResourceType.DIMEN("poster_art_width_default"),
     )
 }
 
@@ -312,6 +304,7 @@ internal val BytecodePatchContext.channelTabRendererMethod by gettingFirstMethod
     parameterTypes(
         "L",
         "Ljava/util/List;",
-        "I"
+        "I",
+        "L",
     )
 }

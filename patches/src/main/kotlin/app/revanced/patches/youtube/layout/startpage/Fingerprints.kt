@@ -12,9 +12,9 @@ internal val BytecodePatchContext.intentActionMethod by gettingFirstMethodDeclar
 
 internal val BytecodePatchContext.browseIdMethodMatch by composingFirstMethod {
     returnType("L")
+    parameterTypes()
     instructions(
         "FEwhat_to_watch"(),
-        512L(),
-        allOf(Opcode.IPUT_OBJECT(), field { type == "Ljava/lang/String;" }),
+        after(allOf(Opcode.IPUT_OBJECT(), field { type == "Ljava/lang/String;" })),
     )
 }

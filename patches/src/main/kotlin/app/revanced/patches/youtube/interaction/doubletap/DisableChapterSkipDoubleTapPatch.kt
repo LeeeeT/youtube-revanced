@@ -29,7 +29,7 @@ val disableDoubleTapActionsPatch = bytecodePatch(
 
     compatibleWith(
         "com.google.android.youtube"(
-            "21.41.525-SECONDARY",
+            "21.47.483-SECONDARY",
         ),
     )
 
@@ -45,12 +45,11 @@ val disableDoubleTapActionsPatch = bytecodePatch(
             accessFlags(AccessFlags.PUBLIC, AccessFlags.FINAL)
             parameterTypes("Z")
             returnType(seekTypeEnumMethod.immutableClassDef.type)
-            opcodes(
-                Opcode.IF_EQZ,
-                Opcode.SGET_OBJECT,
-                Opcode.RETURN_OBJECT,
-                Opcode.SGET_OBJECT,
-                Opcode.RETURN_OBJECT,
+            instructions(
+                Opcode.IF_EQZ(),
+                after(Opcode.SGET_OBJECT()),
+                Opcode.SGET_OBJECT(),
+                Opcode.RETURN_OBJECT(),
             )
             custom { immutableClassDef.fields.count() == 4 }
         }

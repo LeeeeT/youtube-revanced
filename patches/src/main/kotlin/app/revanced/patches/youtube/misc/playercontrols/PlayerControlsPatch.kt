@@ -45,7 +45,8 @@ internal val playerControlsResourcePatch = resourcePatch {
     lateinit var bottomTargetDocument: Document
 
     apply {
-        val targetResourceName = "youtube_controls_bottom_ui_container.xml"
+        // Since 21.47 the bottom controls always use the "video exploder" layout.
+        val targetResourceName = "youtube_video_exploder_controls_bottom_ui_container.xml"
 
         bottomTargetDocument = document("res/layout/$targetResourceName")
 
@@ -58,18 +59,6 @@ internal val playerControlsResourcePatch = resourcePatch {
             "android:id",
             bottomLastLeftOf,
         )
-
-        // Modify the fullscreen button stub attributes for correct positioning.
-        // The fullscreen button is lower than the ReVanced buttons (unpatched app bug).
-        // Issue is only present in later app targets, but this change seems to
-        // do no harm to earlier releases.
-        bottomTargetDocumentChildNodes.findElementByAttributeValueOrThrow(
-            "android:id",
-            "@id/youtube_controls_fullscreen_button_stub",
-        ).apply {
-            setAttribute("android:layout_marginBottom", "6.0dip")
-            setAttribute("android:layout_width", "48.0dip")
-        }
 
         addTopControl = { resourceDirectoryName ->
             val resourceFileName = "host/layout/youtube_controls_layout.xml"
@@ -253,7 +242,7 @@ val playerControlsPatch = bytecodePatch(
         // Hook the fullscreen close button. Used to fix visibility
         // when seeking and other situations.
         overlayViewInflateMethodMatch.method.apply {
-            val index = overlayViewInflateMethodMatch[1]
+            val index = overlayViewInflateMethodMatch[-1]
             val register = getInstruction<OneRegisterInstruction>(index).registerA
 
             addInstruction(
@@ -270,12 +259,6 @@ val playerControlsPatch = bytecodePatch(
             visibilityNegatedImmediateMethod = it.method
             visibilityNegatedImmediateInsertIndex = it[0] + 1
         }
-
-        // A/B test for a slightly different bottom overlay controls,
-        // that uses layout file youtube_video_exploder_controls_bottom_ui_container.xml
-        // The change to support this is simple and only requires adding buttons to both layout files,
-        // but for now force this different layout off since it's still an experimental test.
-        overrideBooleanFeatureFlag(PLAYER_BOTTOM_CONTROLS_EXPLODER_FEATURE_FLAG, false)
 
         // Turn off a/b tests of ugly player buttons that don't match the style of custom player buttons.
         overrideBooleanFeatureFlag(PLAYER_CONTROLS_LARGE_OVERLAY_BUTTONS_FEATURE_FLAG, false)

@@ -45,8 +45,8 @@ internal fun ClassDef.getOnPlaybackSpeedItemClickMethod() = firstMethodDeclarati
 
 internal val BytecodePatchContext.playerControllerSetTimeReferenceMethodMatch by composingFirstMethod {
     instructions(
-        allOf(Opcode.INVOKE_DIRECT_RANGE(), method { name == "<init>" }),
-        after(Opcode.IGET_OBJECT()),
+        // The constructor of the video time class, with the video time as the first parameter.
+        allOf(Opcode.INVOKE_DIRECT_RANGE(), method { name == "<init>" && parameterTypes.firstOrNull() == "J" }),
         "Media progress reported outside media playback: "(String::startsWith),
     )
 }

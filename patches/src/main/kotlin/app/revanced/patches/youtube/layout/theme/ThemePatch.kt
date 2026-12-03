@@ -1,6 +1,7 @@
 package app.revanced.patches.youtube.layout.theme
 
 import app.revanced.patcher.extensions.InstructionExtensions.addInstructions
+import app.revanced.patcher.extensions.addInstructionsWithLabels
 import app.revanced.patcher.extensions.InstructionExtensions.getInstruction
 import app.revanced.patcher.patch.PatchException
 import app.revanced.patcher.patch.resourcePatch
@@ -31,7 +32,6 @@ import app.revanced.util.findElementByAttributeValueOrThrow
 import app.revanced.util.forEachChildElement
 import app.revanced.util.insertLiteralOverride
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import org.w3c.dom.Element
 
 private const val EXTENSION_CLASS_DESCRIPTOR =
@@ -101,8 +101,8 @@ val themePatch = baseThemePatch(
 
                 // Edit splash screen files and change the background color.
                 arrayOf(
-                    "res/drawable/quantum_launchscreen_youtube.xml",
-                    "res/drawable-sw600dp/quantum_launchscreen_youtube.xml",
+                    "res/drawable/quantum_launchscreen_youtube_2024_q4.xml",
+                    "res/drawable-sw600dp/quantum_launchscreen_youtube_2024_q4.xml",
                 ).forEach editSplashScreen@{ resourceFileName ->
                     document(resourceFileName).use { document ->
                         document.getElementsByTagName(
@@ -181,7 +181,7 @@ val themePatch = baseThemePatch(
 
         compatibleWith(
             "com.google.android.youtube"(
-            "21.41.525-SECONDARY",
+            "21.47.483-SECONDARY",
         ),
         )
     },
@@ -245,21 +245,18 @@ val themePatch = baseThemePatch(
             }
         }
 
-        showSplashScreen2MethodMatch.let {
-            val insertIndex = it[1]
-            it.method.apply {
-                val insertInstruction = getInstruction<TwoRegisterInstruction>(insertIndex)
-                val registerA = insertInstruction.registerA
-                val registerB = insertInstruction.registerB
-
-                addInstructions(
-                    insertIndex,
-                    """
-                        invoke-static { v$registerA, v$registerB }, ${EXTENSION_CLASS_DESCRIPTOR}->showSplashScreen(II)I
-                        move-result v$registerA
-                    """
-                )
-            }
-        }
+        // If the splash screen animation is disabled, skip showing it.
+        splashScreenStyleMethodMatch.method.addInstructionsWithLabels(
+            0,
+            """
+                const/4 v0, 0x1
+                invoke-static { v0 }, ${EXTENSION_CLASS_DESCRIPTOR}->showSplashScreen(I)I
+                move-result v0
+                if-nez v0, :show
+                return-void
+                :show
+                nop
+            """,
+        )
     },
 )

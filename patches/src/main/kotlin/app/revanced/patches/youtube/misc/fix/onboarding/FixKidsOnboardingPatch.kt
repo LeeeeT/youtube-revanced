@@ -1,5 +1,6 @@
 package app.revanced.patches.youtube.misc.fix.onboarding
 
+import app.revanced.patcher.extensions.getInstruction
 import app.revanced.patcher.extensions.replaceInstruction
 import app.revanced.patcher.patch.PatchException
 import app.revanced.patcher.patch.bytecodePatch
@@ -21,22 +22,26 @@ internal val fixKidsOnboardingPatch = bytecodePatch {
         var fixed = 0
 
         forEachInstructionAsSequence(
-            match = { _, method, instruction, index ->
+            match = { _, method, instruction, _ ->
                 if (instruction.getReference<StringReference>()?.string != KIDS_ONBOARDING_FAILURE_MESSAGE) {
                     return@forEachInstructionAsSequence null
                 }
 
-                // The app is closed shortly after the failure is logged.
-                val instructions = method.implementation!!.instructions.toList()
-                (index until minOf(index + 20, instructions.size)).firstOrNull { finishIndex ->
-                    val finishInstruction = instructions[finishIndex]
+                // The app is closed after the failure is logged.
+                // The message can be loaded once and used by multiple failure branches.
+                method.implementation!!.instructions.withIndex().filter { (_, finishInstruction) ->
                     finishInstruction.opcode == Opcode.INVOKE_VIRTUAL &&
                         finishInstruction.getReference<MethodReference>()?.name == "finishAffinity"
-                }
+                }.map { it.index }.ifEmpty { null }
             },
-            transform = { method, finishIndex ->
-                method.replaceInstruction(finishIndex, "nop")
-                fixed++
+            transform = { method, finishIndices ->
+                finishIndices.forEach { finishIndex ->
+                    // Replacing the instruction does not change the indices.
+                    if (method.getInstruction(finishIndex).opcode == Opcode.INVOKE_VIRTUAL) {
+                        method.replaceInstruction(finishIndex, "nop")
+                        fixed++
+                    }
+                }
             },
         )
 

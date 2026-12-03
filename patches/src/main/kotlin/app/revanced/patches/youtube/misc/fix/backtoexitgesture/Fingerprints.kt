@@ -9,10 +9,9 @@ internal val BytecodePatchContext.scrollPositionMethodMatch by composingFirstMet
     accessFlags(AccessFlags.PROTECTED, AccessFlags.FINAL)
     returnType("V")
     parameterTypes("L")
-    opcodes(
-        Opcode.IF_NEZ,
-        Opcode.INVOKE_DIRECT,
-        Opcode.RETURN_VOID,
+    instructions(
+        Opcode.IF_NEZ(),
+        after(Opcode.INVOKE_DIRECT()),
     )
 }
 

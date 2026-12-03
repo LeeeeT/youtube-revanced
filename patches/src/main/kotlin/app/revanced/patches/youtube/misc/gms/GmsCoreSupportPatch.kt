@@ -36,7 +36,7 @@ val gmsCoreSupportPatch = gmsCoreSupportPatch(
 
     compatibleWith(
         YOUTUBE_PACKAGE_NAME(
-            "21.41.525-SECONDARY",
+            "21.47.483-SECONDARY",
         ),
     )
 }

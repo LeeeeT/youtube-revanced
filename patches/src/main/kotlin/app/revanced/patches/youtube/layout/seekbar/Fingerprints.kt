@@ -114,3 +114,10 @@ internal fun ClassDef.getLottieCompositionFactoryFromJsonInputStreamMethod() = f
         anyOf(2L(), 3L()),
     )
 }
+
+/**
+ * Sets the Lottie splash screen animation.
+ */
+internal val BytecodePatchContext.splashScreenAnimationMethod by gettingFirstMethodDeclaratively {
+    instructions(ResourceType.RAW("startup_animation_light"))
+}

@@ -8,10 +8,12 @@ import app.revanced.patcher.extensions.addInstructions
 import app.revanced.patcher.extensions.getInstruction
 import app.revanced.patcher.extensions.instructions
 import app.revanced.patcher.extensions.reference
+import app.revanced.patcher.extensions.wideLiteral
 import app.revanced.patcher.immutableClassDef
 import app.revanced.patcher.patch.PatchException
 import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patcher.patch.resourcePatch
+import app.revanced.patches.shared.misc.mapping.ResourceType
 import app.revanced.patches.shared.misc.mapping.resourceMappingPatch
 import app.revanced.patches.youtube.misc.extension.sharedExtensionPatch
 import app.revanced.patches.youtube.misc.playertype.playerTypeHookPatch
@@ -31,6 +33,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction31i
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.util.MethodUtil
+import java.util.Collections
+import java.util.IdentityHashMap
 import java.util.logging.Logger
 
 internal const val EXTENSION_CLASS_DESCRIPTOR =
@@ -86,19 +90,35 @@ val navigationBarHookPatch = bytecodePatch(description = "Hooks the active navig
             }
 
             // Hook the creation of navigation tab views.
-            val drawableTabMethod = pivotBarButtonsCreateDrawableViewMethod
-            addHook(NavigationHook.NAVIGATION_TAB_LOADED) predicate@{
-                MethodUtil.methodSignaturesMatch(
-                    getReference<MethodReference>() ?: return@predicate false,
-                    drawableTabMethod,
-                )
+            // All tabs are created with the same method. Regular tabs use the image with text layout,
+            // while the 'Create' and 'You' tabs use other layouts.
+            val createViewMethod = pivotBarButtonsCreateResourceStyledViewMethod
+            val regularTabLayoutId = ResourceType.LAYOUT["image_with_text_tab"]
+
+            fun Instruction.isCreateViewCall(): Boolean = MethodUtil.methodSignaturesMatch(
+                getReference<MethodReference>() ?: return false,
+                createViewMethod,
+            )
+
+            // Calls preceded by the regular tab layout, since the previous call.
+            val regularTabCalls = Collections.newSetFromMap(IdentityHashMap<Instruction, Boolean>())
+            var usesRegularTabLayout = false
+            instructions.forEach { instruction ->
+                if (instruction.wideLiteral == regularTabLayoutId) {
+                    usesRegularTabLayout = true
+                } else if (instruction.isCreateViewCall()) {
+                    if (usesRegularTabLayout) regularTabCalls += instruction
+                    usesRegularTabLayout = false
+                }
+            }
+            if (regularTabCalls.isEmpty()) throw PatchException("Could not find the creation of regular tabs")
+
+            addHook(NavigationHook.NAVIGATION_TAB_LOADED) {
+                isCreateViewCall() && this in regularTabCalls
             }
 
-            addHook(NavigationHook.NAVIGATION_IMAGE_RESOURCE_TAB_LOADED) predicate@{
-                MethodUtil.methodSignaturesMatch(
-                    getReference<MethodReference>() ?: return@predicate false,
-                    pivotBarButtonsCreateResourceStyledViewMethod,
-                )
+            addHook(NavigationHook.NAVIGATION_IMAGE_RESOURCE_TAB_LOADED) {
+                isCreateViewCall() && this !in regularTabCalls
             }
         }
 

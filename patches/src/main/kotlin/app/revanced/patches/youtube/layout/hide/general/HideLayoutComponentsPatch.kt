@@ -5,7 +5,9 @@ import app.revanced.patcher.CompositeMatch
 import app.revanced.patcher.classDef
 import app.revanced.patcher.extensions.*
 import app.revanced.patcher.immutableClassDef
+import app.revanced.patcher.patch.PatchException
 import app.revanced.patcher.patch.resourcePatch
+import app.revanced.patches.youtube.shared.conversionContextToStringMethod
 import app.revanced.patches.all.misc.resources.addResources
 import app.revanced.patches.shared.layout.hide.general.hideLayoutComponentsPatch
 import app.revanced.patches.shared.misc.mapping.ResourceType
@@ -93,7 +95,7 @@ val hideLayoutComponentsPatch = hideLayoutComponentsPatch(
     ),
     compatibleWithPackages = arrayOf(
         "com.google.android.youtube" to setOf(
-            "21.41.525-SECONDARY",
+            "21.47.483-SECONDARY",
         ),
     ),
 ) {
@@ -264,39 +266,35 @@ val hideLayoutComponentsPatch = hideLayoutComponentsPatch(
 
     // region Hide mix playlists
 
-    parseElementFromBufferMethodMatch.let {
-        it.method.apply {
-            val startIndex = it[0]
-            val insertIndex = startIndex + 1
+    parseElementFromBufferMethodMatch.method.apply {
+        val insertIndex = 0
 
-            val byteArrayParameter = "p3"
-            val conversionContextRegister =
-                getInstruction<TwoRegisterInstruction>(startIndex).registerA
-            val returnEmptyComponentInstruction =
-                instructions.last { it.opcode == Opcode.INVOKE_STATIC }
-            val returnEmptyComponentRegister =
-                (returnEmptyComponentInstruction as FiveRegisterInstruction).registerC
-            val freeRegister =
-                findFreeRegister(
-                    insertIndex,
-                    conversionContextRegister,
-                    returnEmptyComponentRegister
-                )
-
-            addInstructionsWithLabels(
-                insertIndex,
-                """
-                    invoke-static { v$conversionContextRegister, $byteArrayParameter }, $LAYOUT_COMPONENTS_FILTER_CLASS_DESCRIPTOR->filterMixPlaylists(Ljava/lang/Object;[B)Z
-                    move-result v$freeRegister 
-                    if-eqz v$freeRegister, :show
-                    move-object v$returnEmptyComponentRegister, p1   # Required for 19.47
-                    goto :return_empty_component
-                    :show
-                    nop
-                """,
-                ExternalLabel("return_empty_component", returnEmptyComponentInstruction),
-            )
+        val conversionContextParameter = "p2"
+        if (parameterTypes[1] != conversionContextToStringMethod.definingClass) {
+            throw PatchException("Unexpected conversion context parameter type: ${parameterTypes[1]}")
         }
+        val byteArrayParameter = "p3"
+        val returnEmptyComponentInstruction =
+            instructions.last { it.opcode == Opcode.INVOKE_STATIC }
+        val returnEmptyComponentRegister =
+            (returnEmptyComponentInstruction as FiveRegisterInstruction).registerC
+        // At the start of the method all registers except the parameters are free.
+        val freeRegister = 0
+
+        addInstructionsWithLabels(
+            insertIndex,
+            """
+                if-eqz $conversionContextParameter, :show
+                invoke-static { $conversionContextParameter, $byteArrayParameter }, $LAYOUT_COMPONENTS_FILTER_CLASS_DESCRIPTOR->filterMixPlaylists(Ljava/lang/Object;[B)Z
+                move-result v$freeRegister
+                if-eqz v$freeRegister, :show
+                move-object v$returnEmptyComponentRegister, p1
+                goto :return_empty_component
+                :show
+                nop
+            """,
+            ExternalLabel("return_empty_component", returnEmptyComponentInstruction),
+        )
     }
 
     // endregion
@@ -499,8 +497,8 @@ val hideLayoutComponentsPatch = hideLayoutComponentsPatch(
     // region Hide view count
 
     hideViewCountMethodMatch.method.apply {
-        val startIndex = hideViewCountMethodMatch[0]
-        var returnStringRegister = getInstruction<OneRegisterInstruction>(startIndex).registerA
+        val returnIndex = indexOfFirstInstructionReversedOrThrow(Opcode.RETURN_OBJECT)
+        val returnStringRegister = getInstruction<OneRegisterInstruction>(returnIndex).registerA
 
         // Find the instruction where the text dimension is retrieved.
         val applyDimensionIndex = indexOfFirstInstructionReversedOrThrow {
@@ -684,7 +682,7 @@ val hideLayoutComponentsPatch = hideLayoutComponentsPatch(
 
     contextualMenuItemBuilderMethodMatch.let {
         it.method.apply {
-            val index = it[1]
+            val index = it[-1]
             val targetInstruction = getInstruction<FiveRegisterInstruction>(index)
 
             addInstruction(

@@ -1,5 +1,5 @@
 {
-  description = "ReVanced Patches for YouTube development environment (YouTube 21.41.525)";
+  description = "ReVanced Patches for YouTube development environment (YouTube 21.47.483)";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
@@ -69,7 +69,7 @@
         # Patches a YouTube APK with the locally built patches.
         patchScript = pkgs.writeShellScriptBin "rv-patch" ''
           set -euo pipefail
-          apk="''${1:-../com.google.android.youtube_21.41.525.apk}"
+          apk="''${1:-../com.google.android.youtube_21.47.483.apk}"
           out="''${2:-build/youtube-patched.apk}"
           if [ $# -ge 2 ]; then shift 2; else shift $#; fi
           mkdir -p "$(dirname "$out")"

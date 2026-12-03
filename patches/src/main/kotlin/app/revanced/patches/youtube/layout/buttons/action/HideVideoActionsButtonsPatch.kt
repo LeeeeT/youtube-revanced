@@ -24,7 +24,7 @@ val hideVideoActionButtonsPatch = resourcePatch(
 
     compatibleWith(
         "com.google.android.youtube"(
-            "21.41.525-SECONDARY",
+            "21.47.483-SECONDARY",
         ),
     )
 

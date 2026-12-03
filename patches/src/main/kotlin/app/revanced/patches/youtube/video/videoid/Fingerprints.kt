@@ -35,13 +35,9 @@ internal val BytecodePatchContext.videoIdBackgroundPlayMethodMatch by composingF
     returnType("V")
     parameterTypes("L")
     instructions(
-        method { returnType == "Ljava/lang/String;" },
-        Opcode.MOVE_RESULT_OBJECT(),
-        Opcode.IPUT_OBJECT(),
-        Opcode.MONITOR_EXIT(),
-        Opcode.RETURN_VOID(),
-        Opcode.MONITOR_EXIT(),
-        Opcode.RETURN_VOID(),
+        allOf(Opcode.INVOKE_INTERFACE(), method { returnType == "Ljava/lang/String;" }), // videoId
+        after(Opcode.MOVE_RESULT_OBJECT()),
+        after(Opcode.IPUT_OBJECT()),
     )
     custom { immutableClassDef.methods.count() == 17 }
 }

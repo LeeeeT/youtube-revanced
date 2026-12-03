@@ -62,7 +62,7 @@ val returnYouTubeDislikePatch = bytecodePatch(
 
     compatibleWith(
         "com.google.android.youtube"(
-            "21.41.525-SECONDARY",
+            "21.47.483-SECONDARY",
         ),
     )
 
@@ -222,25 +222,44 @@ val returnYouTubeDislikePatch = bytecodePatch(
         // region Hook rolling numbers.
 
         rollingNumberSetterMethodMatch.method.apply {
-            val insertIndex = 1
             val dislikesIndex = rollingNumberSetterMethodMatch[-1]
-            val charSequenceInstanceRegister = getInstruction<OneRegisterInstruction>(0).registerA
-            val charSequenceFieldReference =
-                getInstruction<ReferenceInstruction>(dislikesIndex).reference
+            val charSequenceFieldReference = getInstruction<ReferenceInstruction>(dislikesIndex).fieldReference!!
 
-            val conversionContextRegister = implementation!!.registerCount - parameters.size + 1
+            // The rolling number data is a parameter that is cast to its type at the start of the method.
+            val checkCastIndex = indexOfFirstInstructionOrThrow {
+                opcode == Opcode.CHECK_CAST && typeReference?.type == charSequenceFieldReference.definingClass
+            }
+            val charSequenceInstanceRegister = getInstruction<OneRegisterInstruction>(checkCastIndex).registerA
+            val insertIndex = checkCastIndex + 1
 
+            // The conversion context is also a parameter.
+            val conversionContextParameterIndex = parameterTypes.indexOfFirst { type ->
+                type == conversionContextToStringMethod.definingClass
+            }
+            if (conversionContextParameterIndex < 0) {
+                throw PatchException("Could not find the conversion context parameter")
+            }
+            fun registerWidth(type: CharSequence) = if (type == "J" || type == "D") 2 else 1
+            val conversionContextRegister = implementation!!.registerCount -
+                parameterTypes.sumOf(::registerWidth) +
+                parameterTypes.take(conversionContextParameterIndex).sumOf(::registerWidth)
+
+            val conversionContextCopyRegister = findFreeRegister(insertIndex, charSequenceInstanceRegister)
             val freeRegister = findFreeRegister(
                 insertIndex,
                 charSequenceInstanceRegister,
-                conversionContextRegister
+                conversionContextCopyRegister,
             )
+            if (maxOf(charSequenceInstanceRegister, conversionContextCopyRegister, freeRegister) > 15) {
+                throw PatchException("Could not find free registers")
+            }
 
             addInstructions(
                 insertIndex,
                 """
+                    move-object/from16 v$conversionContextCopyRegister, v$conversionContextRegister
                     iget-object v$freeRegister, v$charSequenceInstanceRegister, $charSequenceFieldReference
-                    invoke-static { v$conversionContextRegister, v$freeRegister }, $EXTENSION_CLASS_DESCRIPTOR->onRollingNumberLoaded(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;
+                    invoke-static { v$conversionContextCopyRegister, v$freeRegister }, $EXTENSION_CLASS_DESCRIPTOR->onRollingNumberLoaded(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;
                     move-result-object v$freeRegister
                     iput-object v$freeRegister, v$charSequenceInstanceRegister, $charSequenceFieldReference
                 """,

@@ -11,7 +11,6 @@ import app.revanced.patches.shared.layout.theme.lithoColorHookPatch
 import app.revanced.patches.shared.layout.theme.lithoColorOverrideHook
 import app.revanced.patches.shared.misc.mapping.resourceMappingPatch
 import app.revanced.patches.youtube.misc.extension.sharedExtensionPatch
-import app.revanced.patches.youtube.shared.mainActivityOnCreateMethod
 import app.revanced.util.findInstructionIndicesReversedOrThrow
 import app.revanced.util.getReference
 import app.revanced.util.insertLiteralOverride
@@ -134,7 +133,7 @@ val seekbarColorPatch = bytecodePatch(
         // region apply seekbar custom color to splash screen animation.
 
         // Hook the splash animation to set the seekbar color.
-        mainActivityOnCreateMethod.apply {
+        splashScreenAnimationMethod.apply {
             val setAnimationIntMethodName = lottieAnimationViewSetAnimationIntMethod.name
 
             findInstructionIndicesReversedOrThrow {

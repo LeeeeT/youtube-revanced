@@ -62,7 +62,11 @@ internal val BytecodePatchContext.protobufBufferReferenceLegacyMethod by getting
     accessFlags(AccessFlags.PUBLIC, AccessFlags.FINAL)
     returnType("V")
     parameterTypes("I", "Ljava/nio/ByteBuffer;")
-    opcodes(Opcode.IPUT, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.SUB_INT_2ADDR)
+    instructions(
+        method { toString() == "Ljava/nio/ByteBuffer;->getInt(I)I" },
+        after(Opcode.MOVE_RESULT()),
+        after(Opcode.SUB_INT_2ADDR()),
+    )
 }
 
 internal val BytecodePatchContext.emptyComponentMethod by gettingFirstImmutableMethodDeclaratively {
