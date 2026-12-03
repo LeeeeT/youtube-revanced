@@ -131,7 +131,9 @@ x86_64 Google APIs system image), ReVanced CLI, apktool, jadx and scrcpy:
 nix develop
 
 # Build the patches bundle (GitHub Packages credentials are required, see the ReVanced documentation).
-./gradlew :patches:build -x test
+# `buildAndroid` also compiles the patches to DEX and adds classes.dex to the bundle, which ReVanced Manager needs.
+# A bundle from plain `build` works with ReVanced CLI only; Manager fails with "couldn't load patches".
+./gradlew :patches:buildAndroid -x test
 
 # Patch YouTube with the locally built bundle.
 # Defaults to ../com.google.android.youtube_21.47.483.apk and build/youtube-patched.apk.
@@ -151,7 +153,7 @@ delete the YouTube app directory from `/product/app` and reboot.
 
 The version in `gradle.properties` matches the supported YouTube version.
 A release is tagged `v<version>` and carries two assets:
-`patches.rvp` (the bundle from `patches/build/libs/patches-<version>.rvp`) and `revanced-asset.json`,
+`patches.rvp` (the bundle from `patches/build/libs/patches-<version>.rvp`, built with `:patches:buildAndroid` so it contains `classes.dex`) and `revanced-asset.json`,
 which ReVanced Manager reads:
 
 ```json
